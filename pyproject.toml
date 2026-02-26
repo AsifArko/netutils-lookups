@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "netutils"
+version = "0.1.0"
+description = "Comprehensive network intelligence and OSINT tool for IP/MAC analysis"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "All Rights Reserved"}
+authors = [{name = "Asif Imtiyaz Chowdhury", email = "asif.imch@gmail.com"}]
+keywords = ["network", "osint", "ip", "mac", "security", "intelligence"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Topic :: Security",
+    "License :: Other/Proprietary License",
+]
+
+dependencies = [
+    "httpx>=0.25.0",
+    "rich>=13.0.0",
+    "pydantic>=2.0.0",
+    "python-dotenv>=1.0.0",
+    "fastapi>=0.109.0",
+    "uvicorn[standard]>=0.27.0",
+    "jinja2>=3.1.0",
+    "python-whois>=0.8.0",
+    "dnspython>=2.4.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7.0", "pytest-asyncio>=0.21"]
+
+[project.scripts]
+netutils = "netutils.cli:main"
+netutils-serve = "netutils.web.app:run_server"

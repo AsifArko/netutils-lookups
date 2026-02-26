@@ -1,0 +1,1222 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>NetUtils — Network Intelligence Platform</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=IBM+Plex+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      crossorigin=""
+    />
+    <script
+      src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+      crossorigin=""
+    ></script>
+    <style>
+      :root {
+        --bg: #f8f6f3;
+        --surface: #ffffff;
+        --surface-elevated: #f0eeeb;
+        --border: #d4d0c8;
+        --text: #1a1918;
+        --text-secondary: #4a4845;
+        --text-muted: #6b6966;
+        --accent: #1a1918;
+        --accent-hover: #2d2b29;
+        --accent-muted: rgba(26, 25, 24, 0.08);
+        --success: #22c55e;
+        --warning: #eab308;
+        --danger: #ef4444;
+        --radius: 12px;
+        --radius-sm: 8px;
+        --shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        font-family: "DM Sans", system-ui, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        min-height: 100vh;
+        line-height: 1.5;
+        font-size: 12px;
+      }
+      .app {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 1rem;
+      }
+      .header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin-bottom: 1rem;
+        padding-bottom: 0.75rem;
+        border-bottom: 1px solid var(--border);
+      }
+      .logo {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+      .logo-icon {
+        width: 28px;
+        height: 28px;
+        background: linear-gradient(135deg, var(--accent), #8b5cf6);
+        border-radius: 6px;
+      }
+      .logo h1 {
+        font-size: 1rem;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+      }
+      .logo span {
+        font-size: 0.7rem;
+        color: var(--text-muted);
+        font-weight: 400;
+      }
+      .tabs {
+        display: flex;
+        gap: 0.25rem;
+        flex-wrap: wrap;
+      }
+      .tab {
+        padding: 0.35rem 0.65rem;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        color: var(--text-secondary);
+        cursor: pointer;
+        font-family: inherit;
+        font-size: 0.75rem;
+        font-weight: 500;
+        transition: all 0.2s ease;
+      }
+      .tab:hover {
+        color: var(--text);
+        border-color: var(--accent-muted);
+      }
+      .tab.active {
+        background: var(--accent);
+        color: #fff;
+        border-color: var(--accent);
+      }
+      .search-section {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 0.75rem 1rem;
+        margin-bottom: 1rem;
+        box-shadow: var(--shadow);
+      }
+      .search-row {
+        display: flex;
+        gap: 0.5rem;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      .search-input {
+        flex: 1;
+        min-width: 180px;
+        padding: 0.4rem 0.6rem;
+        background: var(--surface-elevated);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        color: var(--text);
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 0.8rem;
+      }
+      .search-input::placeholder {
+        color: var(--text-muted);
+      }
+      .search-input:focus {
+        outline: none;
+        border-color: var(--accent);
+        box-shadow: 0 0 0 2px var(--accent-muted);
+      }
+      .btn {
+        padding: 0.4rem 0.75rem;
+        background: #1a1918;
+        color: white;
+        border: none;
+        border-radius: 6px;
+        font-family: inherit;
+        font-weight: 500;
+        font-size: 0.75rem;
+        cursor: pointer;
+        transition: background 0.2s;
+      }
+      .btn:hover {
+        background: #2d2b29;
+      }
+      .btn:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+      .checkbox-wrap {
+        display: flex;
+        align-items: center;
+        gap: 0.35rem;
+        color: var(--text-secondary);
+        font-size: 0.7rem;
+      }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 0.75rem 1rem;
+        margin-bottom: 0.5rem;
+        box-shadow: var(--shadow);
+      }
+      .card-header {
+        display: flex;
+        align-items: center;
+        gap: 0.35rem;
+        margin-bottom: 0.6rem;
+        font-size: 0.65rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--text-muted);
+      }
+      .card-header::before {
+        content: "";
+        width: 3px;
+        height: 10px;
+        background: #1a1918;
+        border-radius: 2px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 0;
+      }
+      .kv {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.2rem;
+        padding: 0.4rem 0;
+        border-bottom: 1px solid var(--border);
+      }
+      .kv:last-child {
+        border-bottom: none;
+      }
+      .kv k {
+        color: var(--text-muted);
+        font-size: 0.7rem;
+        font-weight: 500;
+      }
+      .kv v {
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 0.7rem;
+        overflow-wrap: break-word;
+      }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.15rem 0.4rem;
+        border-radius: 4px;
+        font-size: 0.65rem;
+        font-weight: 600;
+      }
+      .badge-ok {
+        background: rgba(34, 197, 94, 0.2);
+        color: var(--success);
+      }
+      .badge-warn {
+        background: rgba(234, 179, 8, 0.2);
+        color: var(--warning);
+      }
+      .badge-danger {
+        background: rgba(239, 68, 68, 0.2);
+        color: var(--danger);
+      }
+      .map-container {
+        position: relative;
+        height: 220px;
+        border-radius: 6px;
+        overflow: hidden;
+        margin-top: 0.5rem;
+        background: var(--surface-elevated);
+      }
+      .map-container .leaflet-container {
+        height: 100%;
+        background: #e8e6e2 !important;
+      }
+      .map-layer-btn {
+        width: 32px;
+        height: 32px;
+        background: #343a40;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+      }
+      .map-layer-btn:hover {
+        background: #2d3238;
+      }
+      .map-layer-btn svg {
+        width: 18px;
+        height: 18px;
+        fill: #fff;
+      }
+      .map-layer-dropdown {
+        position: absolute;
+        top: 100%;
+        right: 0;
+        margin-top: 4px;
+        z-index: 1001;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        box-shadow: var(--shadow);
+        padding: 0.25rem;
+        min-width: 140px;
+        display: none;
+      }
+      .map-layer-dropdown.open {
+        display: block;
+      }
+      .map-layer-dropdown button {
+        display: block;
+        width: 100%;
+        text-align: left;
+        padding: 0.3rem 0.5rem;
+        font-size: 0.7rem;
+        background: none;
+        border: none;
+        cursor: pointer;
+        color: var(--text);
+        border-radius: 4px;
+      }
+      .map-layer-dropdown button:hover {
+        background: var(--surface-elevated);
+      }
+      .map-layer-dropdown button.active {
+        font-weight: 600;
+        color: var(--accent);
+      }
+      .streetview-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        margin-top: 0.4rem;
+        padding: 0.3rem 0.6rem;
+        background: #4a4a4a;
+        color: #fff !important;
+        border-radius: 6px;
+        text-decoration: none;
+        font-size: 0.7rem;
+        font-weight: 500;
+      }
+      .streetview-link:hover {
+        background: #3a3a3a;
+        color: #fff !important;
+      }
+      .loading {
+        text-align: center;
+        padding: 2rem 1rem;
+        color: var(--text-muted);
+        font-size: 0.75rem;
+      }
+      .spinner {
+        display: inline-block;
+        width: 18px;
+        height: 18px;
+        border: 2px solid var(--border);
+        border-top-color: var(--accent);
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+        margin-right: 0.5rem;
+        vertical-align: middle;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      .error {
+        color: var(--danger);
+        padding: 0.6rem;
+        font-size: 0.75rem;
+        background: rgba(239, 68, 68, 0.1);
+        border: 1px solid rgba(239, 68, 68, 0.3);
+        border-radius: 6px;
+        margin-bottom: 0.5rem;
+      }
+      .list-item {
+        padding: 0.3rem 0;
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 0.7rem;
+        border-bottom: 1px solid var(--border);
+        overflow-wrap: break-word;
+      }
+      .list-item:last-child {
+        border-bottom: none;
+      }
+      .two-col {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+      }
+      .card-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.5rem;
+      }
+      .card-row .card {
+        margin-bottom: 0;
+      }
+      @media (max-width: 768px) {
+        .two-col {
+          grid-template-columns: 1fr;
+        }
+        .card-row {
+          grid-template-columns: 1fr;
+        }
+      }
+      .full-width {
+        grid-column: 1 / -1;
+      }
+      .port-tag {
+        display: inline-block;
+        padding: 0.15rem 0.35rem;
+        background: var(--accent-muted);
+        color: var(--accent);
+        border-radius: 4px;
+        font-size: 0.65rem;
+        margin-right: 0.35rem;
+        margin-bottom: 0.35rem;
+      }
+      .info-note {
+        font-size: 0.65rem;
+        color: var(--text-muted);
+        padding: 0.4rem;
+        background: var(--surface-elevated);
+        border-radius: 6px;
+        margin-top: 0.35rem;
+        border-left: 2px solid var(--text-muted);
+      }
+      .section-note {
+        font-size: 0.65rem;
+        color: var(--text-muted);
+        margin-top: 0.35rem;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <header class="header">
+        <div class="logo">
+          <div class="logo-icon"></div>
+          <div>
+            <h1>NetUtils</h1>
+          </div>
+        </div>
+        <nav class="tabs">
+          <button class="tab active" data-tab="ip">IP Lookup</button>
+          <button class="tab" data-tab="mac">MAC Lookup</button>
+          <button class="tab" data-tab="domain">Domain Lookup</button>
+          <button class="tab" data-tab="scan">Scan Network</button>
+        </nav>
+      </header>
+
+      <div id="panel-ip" class="panel active">
+        <section class="search-section">
+          <div class="search-row">
+            <input
+              type="text"
+              id="ip-input"
+              class="search-input"
+              placeholder="Enter IP address (e.g. 72.153.231.53)"
+              autocomplete="off"
+            />
+            <label class="checkbox-wrap"
+              ><input type="checkbox" id="ip-full" checked /> Full scan (ports,
+              SSL, banners)</label
+            >
+            <button class="btn" id="ip-btn">Analyze</button>
+          </div>
+        </section>
+        <div id="ip-result"></div>
+      </div>
+
+      <div id="panel-mac" class="panel" style="display: none">
+        <section class="search-section">
+          <div class="search-row">
+            <input
+              type="text"
+              id="mac-input"
+              class="search-input"
+              placeholder="Enter MAC address (e.g. 00:1A:2B:3C:4D:5E)"
+              autocomplete="off"
+            />
+            <button class="btn" id="mac-btn">Analyze MAC</button>
+          </div>
+          <p class="section-note" style="margin-top: 0.35rem">
+            MAC lookup: OUI vendor, EUI-64, block info. Set MACADDRESS_IO_API_KEY for extended data (country, VM detection, block size).
+          </p>
+        </section>
+        <div id="mac-result"></div>
+      </div>
+
+      <div id="panel-domain" class="panel" style="display: none">
+        <section class="search-section">
+          <div class="search-row">
+            <input
+              type="text"
+              id="domain-input"
+              class="search-input"
+              placeholder="Enter domain (e.g. example.com)"
+              autocomplete="off"
+            />
+            <button class="btn" id="domain-btn">Analyze Domain</button>
+          </div>
+          <p class="section-note" style="margin-top: 0.35rem">
+            Domain lookup: DNS (A, AAAA, MX, NS, TXT, SOA, SRV, CAA), WHOIS, SSL, RDAP, HTTP headers, security headers, subdomains, reverse DNS, port scan, robots.txt, security.txt, Certificate Transparency.
+          </p>
+        </section>
+        <div id="domain-result"></div>
+      </div>
+
+      <div id="panel-scan" class="panel" style="display: none">
+        <section class="search-section">
+          <div class="search-row">
+            <input
+              type="text"
+              id="subnet-input"
+              class="search-input"
+              placeholder="Enter subnet or IP (e.g. 192.168.1.0/24 or 10.0.0.189)"
+              autocomplete="off"
+            />
+            <label class="checkbox-wrap"><input type="checkbox" id="scan-deep" /> Deep scan (port scan on hosts)</label>
+            <button class="btn" id="scan-network-btn">Scan Network</button>
+          </div>
+          <p class="section-note" style="margin-top: 0.35rem">
+            Discovers devices on your LAN. Single IP auto-expands to /24. Deep scan adds port detection. Requires nmap; ARP may need root/sudo.
+          </p>
+        </section>
+        <div id="scan-result"></div>
+      </div>
+    </div>
+
+    <script>
+      document.querySelectorAll(".tab").forEach((t) => {
+        t.addEventListener("click", () => {
+          document
+            .querySelectorAll(".tab")
+            .forEach((x) => x.classList.remove("active"));
+          document.querySelectorAll(".panel").forEach((x) => {
+            x.style.display = "none";
+          });
+          t.classList.add("active");
+          document.getElementById("panel-" + t.dataset.tab).style.display =
+            "block";
+        });
+      });
+
+      function loading(el) {
+        el.innerHTML =
+          '<div class="loading"><span class="spinner"></span>Gathering intelligence from multiple sources...</div>';
+      }
+      function err(el, msg) {
+        el.innerHTML = '<div class="error">' + msg + "</div>";
+      }
+
+      const MAP_LAYERS = {
+        osm: {
+          name: "OpenStreetMap",
+          create: () =>
+            L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+              attribution:
+                '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+            }),
+        },
+        carto: {
+          name: "CartoDB Light",
+          create: () =>
+            L.tileLayer(
+              "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
+              { attribution: "&copy; OpenStreetMap, &copy; CARTO" },
+            ),
+        },
+        osmHot: {
+          name: "Humanitarian",
+          create: () =>
+            L.tileLayer(
+              "https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png",
+              { attribution: "&copy; OpenStreetMap, HOT" },
+            ),
+        },
+      };
+      const LAYERS_ICON =
+        '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M11.99 18.54l-7.37-5.73L3 14.07l9 7 9-7-1.63-1.27-7.38 5.74zM12 16l7.36-5.73L21 9l-9-7-9 7 1.63 1.27L12 16z"/></svg>';
+
+      function initMap(containerId, lat, lon) {
+        const c = document.getElementById(containerId);
+        if (!c || !lat || !lon) return null;
+        const map = L.map(containerId).setView([lat, lon], 17);
+        const layerWrap = document.createElement("div");
+        layerWrap.style.cssText =
+          "position:absolute;top:6px;right:6px;z-index:1000;";
+        layerWrap.innerHTML =
+          '<button class="map-layer-btn" type="button" title="Map layers" aria-label="Map layers">' +
+          LAYERS_ICON +
+          '</button><div class="map-layer-dropdown" id="layer-dd-' +
+          containerId +
+          '"><button data-layer="osm">OpenStreetMap</button><button data-layer="carto">CartoDB Light</button><button data-layer="osmHot">Humanitarian</button></div>';
+        c.appendChild(layerWrap);
+        let currentMapLayer = null;
+        let currentKey = "osm";
+        function setLayer(key) {
+          if (currentMapLayer) map.removeLayer(currentMapLayer);
+          currentMapLayer = MAP_LAYERS[key].create();
+          currentMapLayer.addTo(map);
+          currentKey = key;
+          layerWrap
+            .querySelectorAll(".map-layer-dropdown button")
+            .forEach((b) =>
+              b.classList.toggle("active", b.dataset.layer === key),
+            );
+        }
+        setLayer("osm");
+        const btn = layerWrap.querySelector(".map-layer-btn");
+        const dd = layerWrap.querySelector(".map-layer-dropdown");
+        btn.addEventListener("click", () => dd.classList.toggle("open"));
+        layerWrap
+          .querySelectorAll(".map-layer-dropdown button")
+          .forEach((b) => {
+            b.addEventListener("click", () => {
+              setLayer(b.dataset.layer);
+              dd.classList.remove("open");
+            });
+          });
+        document.addEventListener("click", (e) => {
+          if (!layerWrap.contains(e.target)) dd.classList.remove("open");
+        });
+        L.marker([lat, lon])
+          .addTo(map)
+          .bindPopup(`<b>${lat.toFixed(5)}, ${lon.toFixed(5)}</b>`);
+        return map;
+      }
+
+      function renderIP(data) {
+        const g = data.geolocation || {};
+        const t = data.threat || {};
+        const lat = g.latitude,
+          lon = g.longitude;
+        const mapId = "map-" + Date.now();
+        let html = "";
+
+        html += '<div class="two-col">';
+        html +=
+          '<div class="card"><div class="card-header">Geolocation</div><div class="grid">';
+        html += `<div class="kv"><k>Country</k><v>${g.country || "—"} (${g.country_code || "—"})</v></div>`;
+        html += `<div class="kv"><k>Region / City</k><v>${g.region || "—"} / ${g.city || "—"}</v></div>`;
+        html += `<div class="kv"><k>Coordinates</k><v>${lat != null ? lat + ", " + lon : "—"}</v></div>`;
+        html += `<div class="kv"><k>Timezone</k><v>${g.timezone || "—"}</v></div>`;
+        html += `<div class="kv"><k>ISP</k><v>${g.isp || "—"}</v></div>`;
+        html += `<div class="kv"><k>Organization</k><v>${g.org || "—"}</v></div>`;
+        html += `<div class="kv"><k>ASN</k><v>${g.asn || "—"}</v></div>`;
+        html += `<div class="kv"><k>Reverse DNS</k><v>${g.reverse_dns || "—"}</v></div>`;
+        html += "</div>";
+        if (lat != null && lon != null) {
+          const streetViewUrl =
+            "https://www.google.com/maps?layer=c&cbll=" + lat + "," + lon;
+          const googleMapsUrl =
+            "https://www.google.com/maps?q=" + lat + "," + lon;
+          html +=
+            '<div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;">';
+          html +=
+            '<a href="' +
+            streetViewUrl +
+            '" target="_blank" rel="noopener" class="streetview-link">Street View</a>';
+          html +=
+            '<a href="' +
+            googleMapsUrl +
+            '" target="_blank" rel="noopener" class="streetview-link">Google Maps</a>';
+          html += "</div>";
+          html += `<div class="map-container" id="${mapId}"></div>`;
+        }
+        html += "</div>";
+
+        html += '<div class="card-row">';
+        html +=
+          '<div class="card"><div class="card-header">Threat Intelligence</div><div class="grid">';
+        const susp = data.is_suspicious
+          ? '<span class="badge badge-danger">SUSPICIOUS</span>'
+          : '<span class="badge badge-ok">OK</span>';
+        html += `<div class="kv full-width"><k>Status</k><v>${susp}</v></div>`;
+        html += `<div class="kv"><k>Abuse Score</k><v>${t.abuse_score ?? 0}</v></div>`;
+        html += `<div class="kv"><k>Abuse Reports</k><v>${t.abuse_reports ?? 0}</v></div>`;
+        html += `<div class="kv"><k>Proxy / VPN / Tor</k><v>${t.is_proxy ?? "—"} / ${t.is_vpn ?? "—"} / ${t.is_tor ?? "—"}</v></div>`;
+        html += `<div class="kv"><k>Hosting</k><v>${t.is_hosting ?? "—"}</v></div>`;
+        html += "</div></div>";
+        if (data.ip_block) {
+          const b = data.ip_block;
+          html +=
+            '<div class="card"><div class="card-header">Network Block</div><div class="grid">';
+          html += `<div class="kv"><k>Network</k><v>${b.network || "—"}</v></div>`;
+          html += `<div class="kv"><k>Netmask</k><v>${b.netmask || "—"}</v></div>`;
+          html += `<div class="kv"><k>Hosts</k><v>${b.num_hosts ?? "—"}</v></div>`;
+          html += `<div class="kv"><k>Private</k><v>${b.is_private}</v></div>`;
+          html += "</div></div>";
+        }
+        html += "</div>";
+
+        if (data.organization || data.dns?.ptr?.length) {
+          html += '<div class="card-row">';
+          if (data.organization) {
+            const o = data.organization;
+            html +=
+              '<div class="card"><div class="card-header">Organization / Registrant</div><div class="grid">';
+            html += `<div class="kv"><k>Domain</k><v>${o.domain || "—"}</v></div>`;
+            html += `<div class="kv"><k>Registrar</k><v>${o.registrar || "—"}</v></div>`;
+            html += `<div class="kv"><k>Registrant Country</k><v>${o.registrant_country || "—"}</v></div>`;
+            if (o.creation_date || o.expiration_date)
+              html += `<div class="kv"><k>Created / Expires</k><v>${o.creation_date || "—"} / ${o.expiration_date || "—"}</v></div>`;
+            html +=
+              '</div><p class="section-note">From reverse DNS → WHOIS lookup. Identifies network/org, not individuals.</p></div>';
+          }
+          if (data.dns?.ptr?.length) {
+            html +=
+              '<div class="card"><div class="card-header">DNS (PTR)</div>';
+            data.dns.ptr.forEach((p) => {
+              html += '<div class="list-item">' + p + "</div>";
+            });
+            html += "</div>";
+          }
+          html += "</div>";
+        }
+
+        if (data.whois) {
+          const w = data.whois;
+          html +=
+            '<div class="card"><div class="card-header">RDAP / WHOIS</div><div class="grid">';
+          html += `<div class="kv"><k>Registrar</k><v>${w.registrar || "—"}</v></div>`;
+          html += `<div class="kv"><k>Registrant Country</k><v>${w.registrant_country || "—"}</v></div>`;
+          if (w.name_servers?.length)
+            html += `<div class="kv full-width"><k>Name Servers</k><v>${w.name_servers.join(", ")}</v></div>`;
+          if (data.rdap_extended) {
+            const ex = data.rdap_extended;
+            if (ex.cidr)
+              html += `<div class="kv"><k>CIDR</k><v>${ex.cidr}</v></div>`;
+            if (ex.start_address || ex.end_address)
+              html += `<div class="kv"><k>Range</k><v>${ex.start_address || "—"} – ${ex.end_address || "—"}</v></div>`;
+            if (ex.status?.length)
+              html += `<div class="kv"><k>Status</k><v>${ex.status.join(", ")}</v></div>`;
+            if (ex.events?.length) {
+              const evStr = ex.events
+                .map(
+                  (e) =>
+                    (e.eventAction || "") +
+                    (e.eventDate ? ": " + e.eventDate : ""),
+                )
+                .filter(Boolean)
+                .join("; ");
+              if (evStr)
+                html += `<div class="kv full-width"><k>Events</k><v>${evStr}</v></div>`;
+            }
+            if (ex.remarks?.length)
+              html += `<div class="kv full-width"><k>Remarks</k><v>${ex.remarks.join(" ")}</v></div>`;
+          }
+          html += "</div></div>";
+        }
+
+        if (data.port_scan?.open_ports?.length) {
+          const ps = data.port_scan;
+          const methodNote =
+            ps.scan_method === "nmap"
+              ? ' <span class="badge badge-ok">nmap -sV</span>'
+              : "";
+          html +=
+            '<div class="card"><div class="card-header">Open Ports & Services' +
+            methodNote +
+            "</div>";
+          ps.open_ports.forEach((p) => {
+            let svc =
+              (p.service || "unknown") + (p.version ? " " + p.version : "");
+            html +=
+              '<div class="list-item">' +
+              p.port +
+              " — " +
+              svc +
+              (p.banner
+                ? ' <span style="color:var(--text-muted)">' +
+                  p.banner.substring(0, 60) +
+                  (p.banner.length > 60 ? "…" : "") +
+                  "</span>"
+                : "") +
+              "</div>";
+          });
+          html += "</div>";
+        }
+
+        if (data.ssl_cert) {
+          const s = data.ssl_cert;
+          html +=
+            '<div class="card"><div class="card-header">SSL Certificate</div><div class="grid">';
+          html += `<div class="kv"><k>Valid Until</k><v>${s.valid_until || "—"}</v></div>`;
+          html += `<div class="kv"><k>Issuer</k><v>${(s.issuer || "").substring(0, 60)}</v></div>`;
+          if (s.san?.length)
+            html += `<div class="kv full-width"><k>SAN</k><v>${s.san.join(", ")}</v></div>`;
+          html += "</div></div>";
+        }
+
+        if (data.cert_transparency?.length) {
+          html +=
+            '<div class="card"><div class="card-header">Certificate Transparency</div>';
+          data.cert_transparency.slice(0, 15).forEach((c) => {
+            html +=
+              '<div class="list-item">' +
+              c.domain +
+              (c.issuer ? " — " + c.issuer.substring(0, 40) : "") +
+              "</div>";
+          });
+          html += "</div>";
+        }
+
+        html += '<div class="card-row">';
+        if (data.virustotal) {
+          const vt = data.virustotal;
+          html +=
+            '<div class="card"><div class="card-header">VirusTotal</div><div class="grid">';
+          html += `<div class="kv"><k>Malicious</k><v>${vt.malicious}</v></div>`;
+          html += `<div class="kv"><k>Suspicious</k><v>${vt.suspicious}</v></div>`;
+          html += `<div class="kv"><k>Harmless</k><v>${vt.harmless}</v></div>`;
+          html += "</div></div>";
+        }
+        html +=
+          '<div class="card"><div class="card-header">Data Sources</div><p>' +
+          (data.sources_used || []).join(" · ") +
+          "</p></div>";
+        html += "</div>";
+
+        if (data.greynoise) {
+          const gn = data.greynoise;
+          html +=
+            '<div class="card"><div class="card-header">GreyNoise</div><div class="grid">';
+          html += `<div class="kv"><k>Classification</k><v>${gn.classification || "—"}</v></div>`;
+          if (gn.tags?.length)
+            html += `<div class="kv full-width"><k>Tags</k><v>${gn.tags.join(", ")}</v></div>`;
+          html += "</div></div>";
+        }
+
+        if (data.shodan?.ports?.length) {
+          html +=
+            '<div class="card"><div class="card-header">Shodan</div><p>Ports: ' +
+            data.shodan.ports.join(", ") +
+            "</p></div>";
+        }
+
+        html +=
+          '<div class="card"><div class="card-header">Device & Network</div><div class="grid">';
+        html +=
+          '<div class="info-note" style="grid-column:1/-1;"><strong>Port scan:</strong> Uses comprehensive nmap (-sV version detection) when installed; otherwise Python TCP connect. <strong>MAC address:</strong> Cannot be obtained from remote IP lookups—MACs are Layer 2 identifiers visible only on the same local network. Use the MAC Lookup tab to lookup a MAC vendor, or scan your local network to discover devices with MACs.</div>';
+        if (data.shodan?.os)
+          html +=
+            '<div class="kv"><k>Detected OS</k><v>' +
+            data.shodan.os +
+            "</v></div>";
+        if (data.shodan?.org)
+          html +=
+            '<div class="kv"><k>Shodan Org</k><v>' +
+            data.shodan.org +
+            "</v></div>";
+        if (data.shodan?.hostnames?.length)
+          html +=
+            '<div class="kv"><k>Hostnames</k><v>' +
+            data.shodan.hostnames.join(", ") +
+            "</v></div>";
+        html +=
+          '<div class="kv full-width" style="grid-column:1/-1;"><p class="section-note">TBA: Personal data (names, emails) </p></div>';
+        html += "</div></div>";
+
+        if (
+          data.abuse_contact &&
+          (data.abuse_contact.name || data.abuse_contact.email)
+        ) {
+          const ac = data.abuse_contact;
+          html +=
+            '<div class="card"><div class="card-header">Abuse / Network Contact</div><div class="grid">';
+          if (ac.name)
+            html += '<div class="kv"><k>Name</k><v>' + ac.name + "</v></div>";
+          if (ac.email)
+            html +=
+              '<div class="kv"><k>Email</k><v><a href="mailto:' +
+              ac.email +
+              '">' +
+              ac.email +
+              "</a></v></div>";
+          if (ac.phone)
+            html += '<div class="kv"><k>Phone</k><v>' + ac.phone + "</v></div>";
+          if (ac.address)
+            html +=
+              '<div class="kv"><k>Address</k><v>' + ac.address + "</v></div>";
+          html +=
+            '</div><p class="section-note">Use for abuse reporting (spam, attacks).</p></div>';
+        }
+
+        if (data.rdap_entities?.length) {
+          html +=
+            '<div class="card"><div class="card-header">RDAP Contacts (Registrant, Technical, Abuse)</div>';
+          data.rdap_entities.forEach((e) => {
+            html +=
+              '<div class="kv" style="border-bottom:1px solid var(--border);padding:0.5rem 0;">';
+            if (e.role) html += "<k>" + e.role + "</k>";
+            html += '<v style="text-align:left;">';
+            if (e.name) html += "Name: " + e.name + "<br>";
+            if (e.org) html += "Org: " + e.org + "<br>";
+            if (e.email)
+              html +=
+                'Email: <a href="mailto:' +
+                e.email +
+                '">' +
+                e.email +
+                "</a><br>";
+            if (e.phone) html += "Phone: " + e.phone + "<br>";
+            if (e.address) html += "Address: " + e.address + "<br>";
+            if (e.country) html += "Country: " + e.country;
+            html += "</v></div>";
+          });
+          html += "</div>";
+        }
+
+        if (data.company && (data.company.name || data.company.domain)) {
+          const co = data.company;
+          html +=
+            '<div class="card"><div class="card-header">Company (IPInfo)</div><div class="grid">';
+          if (co.name)
+            html += '<div class="kv"><k>Name</k><v>' + co.name + "</v></div>";
+          if (co.domain)
+            html +=
+              '<div class="kv"><k>Domain</k><v>' + co.domain + "</v></div>";
+          if (co.type)
+            html += '<div class="kv"><k>Type</k><v>' + co.type + "</v></div>";
+          html += "</div></div>";
+        }
+
+        const el = document.getElementById("ip-result");
+        el.innerHTML = html;
+        if (lat != null && lon != null) {
+          setTimeout(() => initMap(mapId, lat, lon), 100);
+        }
+      }
+
+      function renderMAC(data) {
+        let html = '<div class="two-col">';
+        html += '<div class="card"><div class="card-header">Vendor & OUI</div><div class="grid">';
+        html += `<div class="kv"><k>MAC</k><v>${data.mac || "—"}</v></div>`;
+        html += `<div class="kv"><k>Vendor</k><v>${data.vendor || "—"}</v></div>`;
+        html += `<div class="kv"><k>OUI</k><v>${data.oui || "—"}</v></div>`;
+        html += `<div class="kv"><k>Country</k><v>${data.vendor_country || "—"}${data.vendor_country_code ? " (" + data.vendor_country_code + ")" : ""}</v></div>`;
+        if (data.company_address)
+          html += `<div class="kv full-width"><k>Company Address</k><v>${data.company_address}</v></div>`;
+        html += `<div class="kv"><k>Private</k><v>${data.is_private}</v></div>`;
+        html += `<div class="kv"><k>Multicast</k><v>${data.is_multicast}</v></div>`;
+        html += `<div class="kv"><k>Locally Administered</k><v>${data.is_local_admin}</v></div>`;
+        if (data.is_virtual_machine != null)
+          html += `<div class="kv"><k>Virtual Machine</k><v>${data.is_virtual_machine}</v></div>`;
+        html += "</div></div>";
+
+        html += '<div class="card"><div class="card-header">Block & Format</div><div class="grid">';
+        html += `<div class="kv"><k>Transmission</k><v>${data.transmission_type || "—"}</v></div>`;
+        html += `<div class="kv"><k>Administration</k><v>${data.administration_type || "—"}</v></div>`;
+        html += `<div class="kv"><k>NIC Part</k><v>${data.nic_part || "—"}</v></div>`;
+        html += `<div class="kv"><k>EUI-64</k><v>${data.eui64 || "—"}</v></div>`;
+        if (data.block_type)
+          html += `<div class="kv"><k>Block Type</k><v>${data.block_type}</v></div>`;
+        if (data.block_size != null)
+          html += `<div class="kv"><k>Block Size</k><v>${data.block_size.toLocaleString()}</v></div>`;
+        if (data.block_border_left || data.block_border_right)
+          html += `<div class="kv"><k>Block Range</k><v>${data.block_border_left || "—"} – ${data.block_border_right || "—"}</v></div>`;
+        if (data.date_created || data.date_updated)
+          html += `<div class="kv"><k>Registered</k><v>${data.date_created || "—"} / ${data.date_updated || "—"}</v></div>`;
+        if (data.mac_formats) {
+          html += '<div class="kv full-width"><k>Formats</k><v>';
+          const fmts = data.mac_formats;
+          html += 'Colon: ' + (fmts.colon || "—") + ' | Dash: ' + (fmts.dash || "—") + ' | Cisco: ' + (fmts.cisco || "—");
+          html += "</v></div>";
+        }
+        if (data.binary)
+          html += `<div class="kv full-width"><k>Binary</k><v>${data.binary}</v></div>`;
+        if (data.ig_bit || data.ul_bit) {
+          html += `<div class="kv"><k>I/G Bit</k><v>${data.ig_bit || "—"}</v></div>`;
+          html += `<div class="kv"><k>U/L Bit</k><v>${data.ul_bit || "—"}</v></div>`;
+        }
+        html += "</div></div></div>";
+        return html;
+      }
+
+      function renderNetworkScan(data) {
+        if (!data.hosts?.length)
+          return '<div class="card"><div class="card-header">Network Scan</div><p>No hosts found. Try a different subnet or ensure nmap is installed (root/sudo may be needed for ARP).</p></div>';
+        let html = '<div class="card"><div class="card-header">Devices on ' + (data.normalized_subnet || data.subnet) + (data.deep_scan ? ' <span class="badge badge-ok">Deep scan</span>' : '') + "</div>";
+        data.hosts.forEach((h) => {
+          html += '<div class="list-item">' + h.ip + (h.mac ? " — " + h.mac : "") + (h.vendor ? " (" + h.vendor + ")" : "") + (h.hostname ? " — " + h.hostname : "");
+          if (h.open_ports?.length) {
+            html += '<br><span style="color:var(--text-muted);font-size:0.65rem;">Ports: ' + h.open_ports.map((p) => p.port + (p.service ? "/" + p.service : "")).join(", ") + "</span>";
+          }
+          html += "</div>";
+        });
+        html += "</div>";
+        return html;
+      }
+
+      function renderDomain(data) {
+        let html = '<div class="two-col">';
+        if (data.dns) {
+          const d = data.dns;
+          html += '<div class="card"><div class="card-header">DNS Records</div><div class="grid">';
+          if (d.a?.length)
+            html += `<div class="kv"><k>A</k><v>${d.a.join(", ")}</v></div>`;
+          if (d.aaaa?.length)
+            html += `<div class="kv"><k>AAAA</k><v>${d.aaaa.join(", ")}</v></div>`;
+          if (d.cname?.length)
+            html += `<div class="kv"><k>CNAME</k><v>${d.cname.join(", ")}</v></div>`;
+          if (d.mx?.length)
+            html += `<div class="kv full-width"><k>MX</k><v>${d.mx.map((m) => m.preference + " " + m.exchange).join("; ")}</v></div>`;
+          if (d.ns?.length)
+            html += `<div class="kv full-width"><k>NS</k><v>${d.ns.join(", ")}</v></div>`;
+          if (d.txt?.length)
+            html += `<div class="kv full-width"><k>TXT</k><v>${d.txt.slice(0, 5).join("; ")}${d.txt.length > 5 ? " …" : ""}</v></div>`;
+          if (d.soa) {
+            const soa = d.soa;
+            html += `<div class="kv"><k>SOA Mname</k><v>${soa.mname || "—"}</v></div>`;
+            html += `<div class="kv"><k>SOA Serial</k><v>${soa.serial ?? "—"}</v></div>`;
+          }
+          if (d.srv?.length)
+            html += `<div class="kv full-width"><k>SRV</k><v>${d.srv.map((s) => s.port + " " + s.target).join("; ")}</v></div>`;
+          if (d.caa?.length)
+            html += `<div class="kv full-width"><k>CAA</k><v>${d.caa.map((c) => c.tag + ":" + c.value).join("; ")}</v></div>`;
+          html += "</div></div>";
+        }
+        if (data.whois) {
+          const w = data.whois;
+          html += '<div class="card"><div class="card-header">WHOIS</div><div class="grid">';
+          html += `<div class="kv"><k>Registrar</k><v>${w.registrar || "—"}</v></div>`;
+          html += `<div class="kv"><k>Registrant</k><v>${w.registrant || "—"}</v></div>`;
+          html += `<div class="kv"><k>Country</k><v>${w.registrant_country || "—"}</v></div>`;
+          html += `<div class="kv"><k>Created</k><v>${w.creation_date || "—"}</v></div>`;
+          html += `<div class="kv"><k>Expires</k><v>${w.expiration_date || "—"}</v></div>`;
+          if (w.updated_date)
+            html += `<div class="kv"><k>Updated</k><v>${w.updated_date}</v></div>`;
+          if (w.status?.length)
+            html += `<div class="kv"><k>Status</k><v>${w.status.join(", ")}</v></div>`;
+          if (w.dnssec != null)
+            html += `<div class="kv"><k>DNSSEC</k><v>${w.dnssec}</v></div>`;
+          if (w.admin_email || w.tech_email)
+            html += `<div class="kv"><k>Admin / Tech</k><v>${w.admin_email || "—"} / ${w.tech_email || "—"}</v></div>`;
+          if (w.name_servers?.length)
+            html += `<div class="kv full-width"><k>Name Servers</k><v>${w.name_servers.join(", ")}</v></div>`;
+          html += "</div></div>";
+        }
+        if (data.ssl_cert) {
+          const s = data.ssl_cert;
+          html += '<div class="card"><div class="card-header">SSL Certificate</div><div class="grid">';
+          html += `<div class="kv"><k>Valid Until</k><v>${s.valid_until || "—"}</v></div>`;
+          html += `<div class="kv"><k>Issuer</k><v>${(s.issuer || "").substring(0, 50)}</v></div>`;
+          if (s.san?.length)
+            html += `<div class="kv full-width"><k>SAN</k><v>${s.san.slice(0, 5).join(", ")}${s.san.length > 5 ? " …" : ""}</v></div>`;
+          html += "</div></div>";
+        }
+        if (data.http_intel) {
+          const h = data.http_intel;
+          html += '<div class="card"><div class="card-header">HTTP & Security Headers</div><div class="grid">';
+          if (h.status_code) html += `<div class="kv"><k>Status</k><v>${h.status_code}</v></div>`;
+          if (h.server) html += `<div class="kv"><k>Server</k><v>${h.server}</v></div>`;
+          if (h.final_url) html += `<div class="kv full-width"><k>Final URL</k><v>${h.final_url}</v></div>`;
+          if (h.redirect_chain?.length)
+            html += `<div class="kv full-width"><k>Redirects</k><v>${h.redirect_chain.map((r) => r.status + " → " + r.url).join("; ")}</v></div>`;
+          if (Object.keys(h.security_headers || {}).length) {
+            Object.entries(h.security_headers).forEach(([k, v]) => {
+              if (v) html += `<div class="kv"><k>${k}</k><v>${String(v).substring(0, 80)}</v></div>`;
+            });
+          }
+          html += "</div></div>";
+        }
+        if (data.http_intel?.robots_txt) {
+          html += '<div class="card"><div class="card-header">robots.txt</div><pre style="font-size:0.65rem;overflow:auto;max-height:120px;white-space:pre-wrap;">' + (data.http_intel.robots_txt || "").substring(0, 1500) + "</pre></div>";
+        }
+        if (data.http_intel?.security_txt) {
+          html += '<div class="card"><div class="card-header">security.txt</div><pre style="font-size:0.65rem;overflow:auto;max-height:100px;white-space:pre-wrap;">' + (data.http_intel.security_txt || "").substring(0, 1000) + "</pre></div>";
+        }
+        if (data.subdomains?.length) {
+          html += '<div class="card"><div class="card-header">Real Subdomains</div><p class="section-note" style="margin-bottom:0.5rem">From Certificate Transparency (issued SSL certs) and DNS records (MX, NS, CNAME). No guessing.</p>';
+          data.subdomains.slice(0, 25).forEach((s) => {
+            html += '<div class="list-item">' + s.subdomain + " → " + (s.ips || []).join(", ") + "</div>";
+          });
+          if (data.subdomains.length > 25) html += '<div class="list-item" style="color:var(--text-muted)">… ' + (data.subdomains.length - 25) + " more</div>";
+          html += "</div>";
+        }
+        if (data.reverse_dns?.length) {
+          html += '<div class="card"><div class="card-header">Reverse DNS (PTR)</div>';
+          data.reverse_dns.forEach((r) => {
+            html += '<div class="list-item">' + r.ip + " → " + (r.ptr || []).join(", ") + "</div>";
+          });
+          html += "</div>";
+        }
+        if (data.port_scan?.open_ports?.length) {
+          html += '<div class="card"><div class="card-header">Open Ports (on ' + (data.dns?.a?.[0] || "") + ")</div>";
+          data.port_scan.open_ports.forEach((p) => {
+            html += '<div class="list-item">' + p.port + " — " + (p.service || "unknown") + (p.version ? " " + p.version : "") + "</div>";
+          });
+          html += "</div>";
+        }
+        html += "</div>";
+
+        if (data.cert_transparency?.length) {
+          html += '<div class="card"><div class="card-header">Certificate Transparency (crt.sh)</div>';
+          data.cert_transparency.slice(0, 20).forEach((c) => {
+            html += '<div class="list-item">' + c.domain + (c.issuer ? " — " + c.issuer.substring(0, 40) : "") + "</div>";
+          });
+          if (data.cert_transparency.length > 20)
+            html += '<div class="list-item" style="color:var(--text-muted)">… and ' + (data.cert_transparency.length - 20) + " more</div>";
+          html += "</div>";
+        }
+        if (data.virustotal) {
+          const vt = data.virustotal;
+          const susp = (vt.malicious || 0) + (vt.suspicious || 0) > 0
+            ? '<span class="badge badge-danger">SUSPICIOUS</span>'
+            : '<span class="badge badge-ok">OK</span>';
+          html += '<div class="card"><div class="card-header">VirusTotal</div><div class="grid">';
+          html += `<div class="kv"><k>Status</k><v>${susp}</v></div>`;
+          html += `<div class="kv"><k>Malicious</k><v>${vt.malicious ?? 0}</v></div>`;
+          html += `<div class="kv"><k>Suspicious</k><v>${vt.suspicious ?? 0}</v></div>`;
+          html += `<div class="kv"><k>Harmless</k><v>${vt.harmless ?? 0}</v></div>`;
+          if (vt.last_analysis_date)
+            html += `<div class="kv"><k>Last Analysis</k><v>${vt.last_analysis_date}</v></div>`;
+          html += "</div></div>";
+        }
+        if (data.rdap_entities?.length) {
+          html += '<div class="card"><div class="card-header">RDAP Contacts</div>';
+          data.rdap_entities.forEach((e) => {
+            html += '<div class="kv" style="border-bottom:1px solid var(--border);padding:0.5rem 0;">';
+            if (e.role) html += "<k>" + e.role + "</k>";
+            html += '<v style="text-align:left;">';
+            if (e.name) html += "Name: " + e.name + "<br>";
+            if (e.org) html += "Org: " + e.org + "<br>";
+            if (e.email) html += 'Email: <a href="mailto:' + e.email + '">' + e.email + "</a><br>";
+            if (e.phone) html += "Phone: " + e.phone + "<br>";
+            if (e.country) html += "Country: " + e.country;
+            html += "</v></div>";
+          });
+          html += "</div>";
+        }
+        if (data.rdap_extended && (data.rdap_extended.status?.length || data.rdap_extended.events?.length)) {
+          const ex = data.rdap_extended;
+          html += '<div class="card"><div class="card-header">RDAP Extended</div><div class="grid">';
+          if (ex.status?.length)
+            html += `<div class="kv"><k>Status</k><v>${ex.status.join(", ")}</v></div>`;
+          if (ex.events?.length) {
+            const evStr = ex.events.map((e) => (e.eventAction || "") + (e.eventDate ? ": " + e.eventDate : "")).filter(Boolean).join("; ");
+            if (evStr) html += `<div class="kv full-width"><k>Events</k><v>${evStr}</v></div>`;
+          }
+          html += "</div></div>";
+        }
+        html += '<div class="card"><div class="card-header">Sources</div><p>' + (data.sources_used || []).join(" · ") + "</p></div>";
+        return html;
+      }
+
+      document.getElementById("ip-btn").addEventListener("click", async () => {
+        const el = document.getElementById("ip-result");
+        const ip = document.getElementById("ip-input").value.trim();
+        const full = document.getElementById("ip-full").checked;
+        if (!ip) {
+          err(el, "Enter an IP address");
+          return;
+        }
+        loading(el);
+        try {
+          const r = await fetch(
+            "/api/lookup/ip/" + encodeURIComponent(ip) + "?full=" + full,
+          );
+          const data = await r.json();
+          if (!r.ok) throw new Error(data.detail || "Lookup failed");
+          renderIP(data);
+        } catch (e) {
+          err(el, e.message);
+        }
+      });
+
+      document.getElementById("mac-btn").addEventListener("click", async () => {
+        const el = document.getElementById("mac-result");
+        const mac = document.getElementById("mac-input").value.trim();
+        if (!mac) {
+          err(el, "Enter a MAC address");
+          return;
+        }
+        loading(el);
+        try {
+          const r = await fetch("/api/lookup/mac/" + encodeURIComponent(mac));
+          const data = await r.json();
+          if (!r.ok) throw new Error(data.detail || "Lookup failed");
+          el.innerHTML = renderMAC(data);
+        } catch (e) {
+          err(el, e.message);
+        }
+      });
+
+      document
+        .getElementById("scan-network-btn")
+        .addEventListener("click", async () => {
+          const el = document.getElementById("scan-result");
+          const subnet = document.getElementById("subnet-input").value.trim();
+          if (!subnet) {
+            err(el, "Enter a subnet (e.g. 192.168.1.0/24)");
+            return;
+          }
+          loading(el);
+          try {
+            const deep = document.getElementById("scan-deep").checked;
+            const r = await fetch(
+              "/api/tools/scan-network?subnet=" + encodeURIComponent(subnet) + "&deep=" + deep,
+            );
+            const data = await r.json();
+            if (!r.ok) throw new Error(data.detail || "Scan failed");
+            el.innerHTML = renderNetworkScan(data);
+          } catch (e) {
+            err(el, e.message);
+          }
+        });
+
+      document
+        .getElementById("domain-btn")
+        .addEventListener("click", async () => {
+          const el = document.getElementById("domain-result");
+          const domain = document.getElementById("domain-input").value.trim();
+          if (!domain) {
+            err(el, "Enter a domain");
+            return;
+          }
+          loading(el);
+          try {
+            const r = await fetch(
+              "/api/lookup/domain/" + encodeURIComponent(domain),
+            );
+            const data = await r.json();
+            if (!r.ok) throw new Error(data.detail || "Lookup failed");
+            el.innerHTML = renderDomain(data);
+          } catch (e) {
+            err(el, e.message);
+          }
+        });
+    </script>
+  </body>
+</html>
